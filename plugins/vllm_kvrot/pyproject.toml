@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vllm-kvrot"
+version = "0.1.0"
+description = "Opt-in Hadamard-rotated attention for 4-bit KV accuracy in vLLM (VLLM_KVROT=1)"
+requires-python = ">=3.11"
+
+[project.entry-points."vllm.general_plugins"]
+kvrot = "vllm_kvrot:register"
+
+[tool.setuptools]
+packages = ["vllm_kvrot"]

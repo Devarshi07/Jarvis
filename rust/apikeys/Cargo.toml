@@ -1,0 +1,29 @@
+[package]
+name = "llm-apikeys"
+edition.workspace = true
+version.workspace = true
+
+[dependencies]
+llm-common = { path = "../common" }
+tokio.workspace = true
+axum.workspace = true
+hyper.workspace = true
+reqwest.workspace = true
+futures.workspace = true
+rusqlite.workspace = true
+base64.workspace = true
+sha2.workspace = true
+rand.workspace = true
+hex.workspace = true
+regex.workspace = true
+once_cell.workspace = true
+anyhow.workspace = true
+tracing.workspace = true
+chrono.workspace = true
+subtle.workspace = true
+thiserror.workspace = true
+urlencoding.workspace = true
+html-escape.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true

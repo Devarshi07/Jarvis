@@ -1,0 +1,13 @@
+[Unit]
+Description=Invite gateway for Open WebUI (127.0.0.1:8090)
+After=llm-webui.service
+Wants=llm-webui.service
+
+[Service]
+Type=exec
+ExecStart=%h/llm-inference/scripts/invites-rs.sh
+Restart=on-failure
+RestartSec=5
+
+[Install]
+WantedBy=default.target

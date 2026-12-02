@@ -1,0 +1,10 @@
+[Unit]
+Description=Listening socket for the guardrail gateway (127.0.0.1:8001), held across gateway restarts
+
+[Socket]
+ListenStream=127.0.0.1:8001
+Backlog=512
+NoDelay=true
+
+[Install]
+WantedBy=sockets.target

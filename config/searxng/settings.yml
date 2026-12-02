@@ -1,0 +1,19 @@
+# SearXNG for Open WebUI's web search. Localhost only; the secret comes from SEARXNG_SECRET in .env.
+use_default_settings: true
+general:
+  instance_name: "Jarvis search"
+  enable_metrics: false
+search:
+  safe_search: 1            # moderate
+  autocomplete: ""
+  formats: [html, json]     # Open WebUI reads the JSON API
+server:
+  bind_address: "127.0.0.1"
+  port: 8888
+  limiter: false            # only Open WebUI talks to it, over localhost
+  public_instance: false
+  image_proxy: false
+  method: "GET"
+outgoing:
+  request_timeout: 4.0
+  max_request_timeout: 8.0

@@ -1,0 +1,27 @@
+# CANDIDATE 2026-11-30 (fix for the 02:30:40 production OOM): identical to candidate-q9h-128k-fast-mtp2-cpuvis.yaml
+# except PYTORCH_CUDA_ALLOC_CONF=expandable_segments:True in the .env. The crash: a 2,048-token prefill chunk of a
+# 10.9K-token web-search chat asked for 96 MiB (MTP layer gate_up GEMM) with 86 MiB free but 244 MiB reserved and
+# fragmented by an hour of mixed traffic. Expandable segments let the allocator grow and reuse that slack instead.
+# Gate: scripts/chat_replay_check.py (run last). Rollback target: candidate-q9h-128k-fast-mtp2-cpuvis.
+model: models/q9-h-mtp4
+served-model-name: qwen3.5-9b
+host: 127.0.0.1
+port: 8000
+
+max-model-len: 131072
+max-num-seqs: 3
+max-num-batched-tokens: 2048
+kv-cache-dtype: nvfp4                  # was fp8; 4-bit KV halves memory per token
+mamba-ssm-cache-dtype: bfloat16       # halves Gated DeltaNet state (KL unchanged: 0.0234 vs 0.0235)
+kv-cache-memory-bytes: 1717986918     # 1.60 GiB (vision weights in host RAM free ~390 MiB; see header)
+gpu-memory-utilization: 0.95
+performance-mode: interactivity
+
+limit-mm-per-prompt: '{"image": {"count": 2, "width": 1280, "height": 1280}, "video": 0}'
+mm-processor-kwargs: '{"size": {"longest_edge": 1638400, "shortest_edge": 65536}}'
+speculative-config: '{"method": "mtp", "num_speculative_tokens": 2}'
+
+enable-auto-tool-choice: true
+tool-call-parser: qwen3_coder
+reasoning-parser: qwen3
+max-logprobs: 5                       # small: prompt_logprobs over a 248K vocab can OOM the card

@@ -1,0 +1,20 @@
+# Qwen3.5-9B quality-first quant (GPTQ NVFP4A16 decoder, FP8 vision, FP8 weight-only lm_head,
+# BF16 embeddings in host RAM via vllm_lowmem, calibrated FP8 KV, BF16 MTP head).
+# Pass the model and KV budget on the command line, e.g.
+#   scripts/serve.sh config/q9.yaml --model models/q9-b-gdn4 --served-model-name q9-b-gdn4 \
+#       --kv-cache-memory-bytes <bytes> --gpu-memory-utilization 0.95
+host: 127.0.0.1
+port: 8000
+
+max-model-len: 65536
+max-num-seqs: 3
+max-num-batched-tokens: 2048
+kv-cache-dtype: fp8
+performance-mode: interactivity
+
+limit-mm-per-prompt: '{"image": {"count": 2, "width": 1280, "height": 1280}, "video": 0}'
+
+enable-auto-tool-choice: true
+tool-call-parser: qwen3_coder
+reasoning-parser: qwen3
+max-logprobs: 20

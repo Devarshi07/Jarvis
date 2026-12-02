@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vllm-bagemv"
+version = "0.1.0"
+description = "Opt-in: split-K Triton GEMM for Qwen3.5 GDN in_proj_ba at decode sizes (VLLM_BAGEMV=1)"
+requires-python = ">=3.11"
+
+[project.entry-points."vllm.general_plugins"]
+bagemv = "vllm_bagemv:register"
+
+[tool.setuptools]
+packages = ["vllm_bagemv"]

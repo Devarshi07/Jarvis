@@ -1,0 +1,105 @@
+
+<h1>API keys</h1>
+<p class="sub">Signed in as <b>__NAME__</b>. Keys let your own scripts and apps use the model through an
+OpenAI-compatible API. Treat a key like a password: anyone who has it can use your account's quota.</p>
+
+<div class="card">
+  <h2>Create a key</h2>
+  <div class="row">
+    <div><label for="name">Name (what it's for)</label><input id="name" maxlength="40" placeholder="e.g. laptop, home-server, notebook"></div>
+    <div><label for="expiry">Expires</label><select id="expiry">
+      <option value="7">in 7 days</option><option value="30">in 30 days</option><option value="90" selected>in 90 days</option>
+      <option value="365">in 1 year</option><option value="never">never</option></select></div>
+    <div><button id="create">Create key</button></div>
+  </div>
+  <p id="err" class="bad hidden"></p>
+</div>
+
+<div id="newcard" class="card new hidden">
+  <h2>Your new key: <span id="newname"></span></h2>
+  <p class="muted" style="margin:0">Copy it now. It is shown <b>only once</b> and can't be recovered; if you lose it, revoke it and create another.</p>
+  <code id="newkey"></code>
+  <button id="copy">Copy key</button>
+</div>
+
+<div class="card">
+  <h2>Your keys <span id="count" class="muted"></span></h2>
+  <div class="scroll"><table><thead><tr><th>Name</th><th>Key</th><th>Created</th><th>Expires</th><th>Last used</th><th>Status</th><th></th></tr></thead>
+  <tbody id="mine"></tbody></table></div>
+</div>
+
+<div id="otherscard" class="card hidden">
+  <h2>All users' keys (admin)</h2>
+  <div class="scroll"><table><thead><tr><th>Owner</th><th>Name</th><th>Key</th><th>Created</th><th>Expires</th><th>Last used</th><th>Status</th><th></th></tr></thead>
+  <tbody id="others"></tbody></table></div>
+</div>
+
+<div class="card">
+  <h2>Using a key</h2>
+  <pre>curl __BASE__/v1/chat/completions \
+  -H "Authorization: Bearer $LLM_API_KEY" -H "Content-Type: application/json" \
+  -d '{"model": "qwen3.5-9b", "messages": [{"role": "user", "content": "Hello"}]}'</pre>
+  <pre>from openai import OpenAI
+client = OpenAI(base_url="__BASE__/v1", api_key=os.environ["LLM_API_KEY"])
+r = client.chat.completions.create(model="qwen3.5-9b", messages=[{"role": "user", "content": "Hello"}])</pre>
+  <p class="muted" style="margin:10px 0 0">Only <code>/v1/models</code> and <code>/v1/chat/completions</code> are available.
+  Effort: add <code>"reasoning_effort": "none"</code> (fast, no thinking), <code>"low"</code>, <code>"medium"</code> or
+  <code>"high"</code> (default; thinks as long as needed).
+  Unsupported options (<code>n</code> &gt; 1, <code>logprobs</code>, <code>logit_bias</code>, …) are silently ignored.
+  The same content rules and rate limits apply as in the chat.</p>
+</div>
+
+<script>
+const H = {"X-Requested-With": "keys", "Content-Type": "application/json"};
+const $ = id => document.getElementById(id);
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const day = t => t ? new Date(t * 1000).toLocaleDateString(undefined, {year:"numeric", month:"short", day:"numeric"}) : "";
+const ago = t => { if (!t) return "never"; const s = Date.now()/1000 - t;
+  return s < 60 ? "just now" : s < 3600 ? Math.floor(s/60) + " min ago" : s < 86400 ? Math.floor(s/3600) + " h ago" : day(t); };
+function expires(k) {
+  if (!k.expires_at) return "never";
+  const d = (k.expires_at - Date.now()/1000) / 86400;
+  return k.status === "active" && d < 7 ? `<span class="soon">${day(k.expires_at)}</span>` : day(k.expires_at);
+}
+function rows(list, withOwner) {
+  if (!list.length) return `<tr><td colspan="${withOwner ? 8 : 7}" class="muted">No keys yet.</td></tr>`;
+  return list.map(k => `<tr>${withOwner ? `<td>${esc(k.owner)}</td>` : ""}<td>${esc(k.name)}</td><td><code>${esc(k.prefix)}</code></td>
+    <td>${day(k.created_at)}</td><td>${expires(k)}</td><td>${ago(k.last_used)}${k.uses ? ` <span class="muted">(${k.uses})</span>` : ""}</td>
+    <td class="${k.status}">${k.status}</td>
+    <td>${k.status === "active" ? `<button class="ghost" data-id="${esc(k.id)}" data-name="${esc(k.name)}">Revoke</button>` : ""}</td></tr>`).join("");
+}
+async function call(path, body) {
+  const r = await fetch("/keys/api/" + path, body ? {method: "POST", headers: H, body: JSON.stringify(body), credentials: "same-origin"}
+                                                   : {headers: H, credentials: "same-origin"});
+  const d = await r.json().catch(() => ({}));
+  if (!r.ok) throw new Error(d.detail || ("HTTP " + r.status));
+  return d;
+}
+async function load() {
+  const d = await call("list");
+  const live = d.keys.filter(k => k.status === "active").length;
+  $("count").textContent = `(${live} of ${d.max} active)`;
+  $("mine").innerHTML = rows(d.keys, false);
+  if (d.others) { $("otherscard").classList.remove("hidden"); $("others").innerHTML = rows(d.others, true); }
+}
+document.addEventListener("click", async e => {
+  const b = e.target.closest("button.ghost"); if (!b) return;
+  if (!confirm(`Revoke "${b.dataset.name}"? Apps using it stop working immediately. This can't be undone.`)) return;
+  try { await call("revoke", {id: b.dataset.id}); load(); } catch (err) { alert(err.message); }
+});
+$("create").onclick = async () => {
+  $("err").classList.add("hidden");
+  try {
+    const d = await call("create", {name: $("name").value, expiry: $("expiry").value});
+    $("newkey").textContent = d.key; $("newname").textContent = d.row.name; $("copy").textContent = "Copy key";
+    $("newcard").classList.remove("hidden"); $("name").value = ""; load();
+  } catch (err) { $("err").textContent = err.message; $("err").classList.remove("hidden"); }
+};
+$("name").addEventListener("keydown", e => { if (e.key === "Enter") $("create").click(); });
+$("copy").onclick = () => navigator.clipboard.writeText($("newkey").textContent).then(() => $("copy").textContent = "Copied");
+if (new URLSearchParams(location.search).get("view") === "admin") {     // opened from the Admin Panel tab
+  const first = document.querySelector(".card");
+  first.parentNode.insertBefore($("otherscard"), first);
+}
+load().catch(err => { $("mine").innerHTML = `<tr><td colspan="7" class="bad">${esc(err.message)}</td></tr>`; });
+</script>

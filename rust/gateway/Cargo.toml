@@ -1,0 +1,32 @@
+[package]
+name = "llm-gateway"
+edition.workspace = true
+version.workspace = true
+
+[dependencies]
+llm-common = { path = "../common" }
+tokio.workspace = true
+axum.workspace = true
+tower.workspace = true
+tower-http.workspace = true
+reqwest.workspace = true
+futures.workspace = true
+bytes.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+toml = { workspace = true, features = ["preserve_order"] }
+base64.workspace = true
+sha2.workspace = true
+hex.workspace = true
+uuid.workspace = true
+regex.workspace = true
+once_cell.workspace = true
+anyhow.workspace = true
+tracing.workspace = true
+image.workspace = true
+zip.workspace = true
+quick-xml.workspace = true
+chrono.workspace = true
+subtle.workspace = true
+libc = "0.2"
+http-body-util = "0.1"

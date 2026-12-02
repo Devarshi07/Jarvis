@@ -1,0 +1,29 @@
+[package]
+name = "llm-invites"
+edition.workspace = true
+version.workspace = true
+
+[dependencies]
+llm-common = { path = "../common" }
+tokio.workspace = true
+axum.workspace = true
+reqwest.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+rusqlite.workspace = true
+base64.workspace = true
+hmac.workspace = true
+sha1.workspace = true
+rand.workspace = true
+hex.workspace = true
+anyhow.workspace = true
+tracing.workspace = true
+chrono.workspace = true
+subtle.workspace = true
+flate2 = "1.1.11"
+brotli-decompressor = "6.4.1"
+ruzstd = "0.9.1"
+ryu = "1.0.23"
+
+[dev-dependencies]
+tempfile.workspace = true

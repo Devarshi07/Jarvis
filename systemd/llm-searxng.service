@@ -1,0 +1,13 @@
+[Unit]
+Description=SearXNG web search for Open WebUI (127.0.0.1:8888)
+Before=llm-webui.service
+
+[Service]
+Type=exec
+ExecStart=%h/llm-inference/scripts/searxng.sh
+Restart=always
+RestartSec=10
+MemoryMax=600M
+
+[Install]
+WantedBy=default.target

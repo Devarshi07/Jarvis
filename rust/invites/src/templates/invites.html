@@ -1,0 +1,42 @@
+
+<h1>Invite links</h1>
+<p class="sub">Only people who open one of these links can create an account. Signed in as @@NAME@@. <a href="/">Back to chat</a></p>@@WARN@@
+<div class="card">
+  <div class="row">
+    <div><label for="note">Who is it for? (optional)</label><input id="note" placeholder="e.g. Alex from class" maxlength="80"></div>
+    <div><label for="uses">Number of sign-ups</label><input id="uses" type="number" min="1" max="100" value="1"></div>
+    <div><label for="days">Expires after (days)</label><input id="days" type="number" min="1" max="365" value="7"></div>
+    <div><button id="create">Create invite link</button></div>
+  </div>
+  <div id="created"></div>
+</div>
+<div class="card scroll"><table><thead><tr><th>For</th><th>Status</th><th>Used</th><th>Expires</th><th>Joined</th><th></th></tr></thead>
+<tbody id="rows"><tr><td colspan="6" class="muted">Loading…</td></tr></tbody></table></div>
+<script>
+const H = {"Content-Type": "application/json", "X-Requested-With": "invites"};
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"})[c]);
+const day = t => t ? new Date(t * 1000).toLocaleDateString() : "never";
+async function load() {
+  const r = await fetch("/invites/api/list", {headers: H}); const d = await r.json();
+  document.getElementById("rows").innerHTML = d.invites.length ? d.invites.map(i => `<tr>
+    <td>${esc(i.note) || '<span class="muted">—</span>'}<br><code>${esc(i.url)}</code></td>
+    <td><span class="pill ${i.status === "active" ? "active" : "muted"}">${esc(i.status)}</span></td>
+    <td>${i.uses} / ${i.max_uses}</td><td>${day(i.expires_at)}</td>
+    <td>${i.joined.map(j => esc(j.name || j.email)).join("<br>") || '<span class="muted">—</span>'}</td>
+    <td>${i.status === "active" ? `<button class="ghost" data-code="${esc(i.code)}">Revoke</button>` : ""}</td></tr>`).join("")
+    : '<tr><td colspan="6" class="muted">No invites yet.</td></tr>';
+  document.querySelectorAll("button[data-code]").forEach(b => b.onclick = async () => {
+    if (!confirm("Revoke this invite link? People who haven't used it yet won't be able to sign up.")) return;
+    await fetch("/invites/api/revoke", {method: "POST", headers: H, body: JSON.stringify({code: b.dataset.code})}); load(); });
+}
+document.getElementById("create").onclick = async () => {
+  const body = {note: document.getElementById("note").value, max_uses: +document.getElementById("uses").value,
+                days: +document.getElementById("days").value};
+  const r = await fetch("/invites/api/create", {method: "POST", headers: H, body: JSON.stringify(body)});
+  const d = await r.json(); if (!r.ok) { alert(d.detail || "Could not create invite"); return; }
+  document.getElementById("created").innerHTML = `<div class="new"><code id="link">${esc(d.url)}</code><button id="copy">Copy</button></div>`;
+  document.getElementById("copy").onclick = () => navigator.clipboard.writeText(d.url).then(() => document.getElementById("copy").textContent = "Copied");
+  document.getElementById("note").value = ""; load();
+};
+load();
+</script>

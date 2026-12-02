@@ -1,0 +1,25 @@
+<!doctype html><html lang="en" data-theme="@@THEME@@" class="@@EMBED@@"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1"><title>@@TITLE@@</title>
+<meta name="referrer" content="no-referrer">
+<style>
+ :root { --bg:#0f1115; --card:#171a21; --fg:#e8eaf0; --muted:#9aa3b2; --accent:#7c9cff; --bad:#ff7a7a; --ok:#6bd49a; --warn:#e6b450; --line:#262b36; }
+ @media (prefers-color-scheme: light) { :root:not([data-theme="dark"]) { --bg:#f6f7fb; --card:#fff; --fg:#151821; --muted:#5b6475; --accent:#3a5bd9; --bad:#c62828; --ok:#1b8a4b; --warn:#9a6700; --line:#e3e6ee; } }
+ :root[data-theme="light"] { --bg:#f6f7fb; --card:#fff; --fg:#151821; --muted:#5b6475; --accent:#3a5bd9; --bad:#c62828; --ok:#1b8a4b; --warn:#9a6700; --line:#e3e6ee; }
+ .embed main { padding:20px 16px 8px } .embed h1 { padding-right:40px }
+ * { box-sizing:border-box } body { margin:0; font:15px/1.5 system-ui,-apple-system,Segoe UI,Roboto,sans-serif; background:var(--bg); color:var(--fg); }
+ main { max-width:900px; margin:0 auto; padding:32px 16px; } h1 { font-size:22px; margin:0 0 4px } h2 { font-size:16px; margin:0 0 12px }
+ p.sub { color:var(--muted); margin:0 0 24px }
+ .card { background:var(--card); border:1px solid var(--line); border-radius:12px; padding:18px; margin-bottom:18px; }
+ label { display:block; color:var(--muted); font-size:13px; margin-bottom:4px }
+ input, select { width:100%; padding:9px 10px; border-radius:8px; border:1px solid var(--line); background:var(--bg); color:var(--fg); font:inherit }
+ .row { display:grid; grid-template-columns:2fr 1fr auto; gap:12px; align-items:end }
+ @media (max-width:560px) { .row { grid-template-columns:1fr } }
+ button { padding:9px 14px; border-radius:8px; border:0; background:var(--accent); color:#fff; font:inherit; font-weight:600; cursor:pointer }
+ button.ghost { background:transparent; color:var(--bad); border:1px solid var(--line); padding:5px 10px; font-weight:500 }
+ table { width:100%; border-collapse:collapse; font-size:14px } th, td { text-align:left; padding:8px 6px; border-bottom:1px solid var(--line); vertical-align:top }
+ th { color:var(--muted); font-weight:500 } code, pre { font-size:12.5px; word-break:break-all }
+ pre { white-space:pre-wrap; background:var(--bg); border:1px solid var(--line); border-radius:8px; padding:10px; margin:8px 0 0 }
+ .active { color:var(--ok) } .expired, .revoked { color:var(--muted) } .soon { color:var(--warn) } .muted { color:var(--muted) } .bad { color:var(--bad) }
+ a { color:var(--accent) } .scroll { overflow-x:auto } .hidden { display:none }
+ .new { border:1px solid var(--ok); } .new code { display:block; padding:10px; background:var(--bg); border:1px solid var(--line); border-radius:8px; margin:8px 0 }
+</style></head><body><main>@@BODY@@</main></body></html>

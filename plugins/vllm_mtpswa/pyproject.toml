@@ -1,0 +1,15 @@
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "vllm-mtpswa"
+version = "0.1.0"
+description = "Opt-in: sliding-window KV for the Qwen3.5 MTP drafter layer only (VLLM_MTP_SWA=<tokens>)"
+requires-python = ">=3.11"
+
+[project.entry-points."vllm.general_plugins"]
+mtpswa = "vllm_mtpswa:register"
+
+[tool.setuptools]
+packages = ["vllm_mtpswa"]

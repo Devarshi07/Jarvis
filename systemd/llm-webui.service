@@ -1,0 +1,14 @@
+[Unit]
+Description=Open WebUI for the local LLM (127.0.0.1:8080)
+After=llm-vllm.service
+Wants=llm-vllm.service
+
+[Service]
+Type=exec
+ExecStart=%h/llm-inference/scripts/webui.sh
+Restart=always
+RestartSec=10
+TimeoutStopSec=30
+
+[Install]
+WantedBy=default.target

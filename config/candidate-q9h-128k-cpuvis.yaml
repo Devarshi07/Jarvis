@@ -1,0 +1,37 @@
+# CANDIDATE (not deployed): 128K context + vision encoder streamed from host RAM (VLLM_CPU_VISION=1 in the .env).
+# Change vs candidate-q9h.yaml: kv-cache-dtype fp8 -> nvfp4 (vLLM 0.34 runs it on sm_120 via the FlashInfer
+# FA2 path: 144 B/head instead of 256, i.e. 9 KiB/token instead of 16 KiB), max-model-len 65536 -> 131072.
+# KV budget raised 1.30 -> 1.40 GiB: the first start reported 1.38 GiB needed for one 131072-token request.
+# Must pass before rollout: RULER NIAH @64K and @128K, KL harness vs FP8-KV, tool_check, Spec-Bench, LONG_LENS=131072.
+# PRODUCTION: Qwen3.5-9B quality-first quant on RTX 5060 Ti 8 GB (vLLM 0.34.0)
+# Model: models/q9-g-calib-tail, built by:
+#   config/quant/quantize_qwen35.py --algo gptq --weights nvfp4a16 --gdn 4bit --lm-head fp8 --vision fp8 --kv fp8 --calib 224 --calib-path eval/calibration/calib-9b.jsonl
+#   config/quant/requant_tail.py --head w4a16g32 --mtp nvfp4a16   (MTP on Marlin FP4: the FP8 "humming" kernel lazily loaded CUDA modules at runtime and OOM-crashed the engine)
+# Measured: held-out KL vs FP8 reference 0.0216 (top-1 95.9%); 128.5 tok/s @1 user, 119.6 tok/s/user @3 users;
+#           64K context (68K-token KV pool); 92 tok/s decode with 64K in context.
+# Needs: plugins/vllm_lowmem (embeddings in host RAM, MTP vocab sharing) and scripts/serve.sh env.
+model: models/q9-h-mtp4
+served-model-name: qwen3.5-9b
+host: 127.0.0.1
+port: 8000
+
+max-model-len: 131072
+max-num-seqs: 3
+max-num-batched-tokens: 2048
+kv-cache-dtype: nvfp4                  # was fp8; 4-bit KV halves memory per token
+mamba-ssm-cache-dtype: bfloat16       # halves Gated DeltaNet state (KL unchanged: 0.0234 vs 0.0235)
+kv-cache-memory-bytes: 1879048192     # 1.75 GiB = 1.40 + ~0.35 freed by vllm_cpuvision (check its "net VRAM freed" log line)
+gpu-memory-utilization: 0.95
+performance-mode: interactivity
+
+limit-mm-per-prompt: '{"image": {"count": 2, "width": 1280, "height": 1280}, "video": 0}'
+# Runtime image cap (pixels). Without it Qwen3-VL accepts up to 16.7 MP per image and a large photo
+# OOM-crashed the engine (vision activations outside the explicit KV budget). Requests cannot raise it:
+# the gateway drops client mm_processor_kwargs.
+mm-processor-kwargs: '{"size": {"longest_edge": 1638400, "shortest_edge": 65536}}'
+speculative-config: '{"method": "mtp", "num_speculative_tokens": 1}'
+
+enable-auto-tool-choice: true
+tool-call-parser: qwen3_coder
+reasoning-parser: qwen3
+max-logprobs: 5                       # small: prompt_logprobs over a 248K vocab can OOM the card

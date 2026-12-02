@@ -1,0 +1,27 @@
+[Unit]
+Description=CPU stand-in model for upgrades and outages (Qwen3.5-0.8B, 127.0.0.1:8010)
+# Not enabled at boot: llm-vllm's ExecStopPost and scripts/rollout.py start it when the GPU model is down.
+
+[Service]
+Type=exec
+ExecStart=%h/llm-inference/scripts/standby.sh
+# exits 0 on its own when vLLM is back; restart only after a crash
+Restart=on-failure
+RestartSec=3
+TimeoutStopSec=15
+Nice=5
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+UMask=0077
+MemoryMax=3G

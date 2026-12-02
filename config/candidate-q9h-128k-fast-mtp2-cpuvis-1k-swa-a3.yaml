@@ -1,0 +1,30 @@
+# CANDIDATE 2026-11-30: production -1k + A2 (MTP drafter sliding-window KV) + A3 (KV 1.60 -> 1.75 GiB), 180K context.
+# Measured in the 03:40 window, same -1k config, same session:
+#   A2 at 1.60 GiB: pool 147,570 -> 165,804 tokens; Spec-Bench 167.9/167.5/157.2 vs 168.3/168.8/158.0 (noise);
+#     64K decode 155.3 vs 114.9 tok/s; acceptance 2.384 vs 2.359; 120K recall ok; replay 351 MiB free (vs 437).
+#   +0.20 GiB (1.80): 192,317 tokens, 175K recall ok, but replay left 151 MiB (< 160 floor) -> too much.
+#   So +0.15 GiB: expected ~197 MiB free after replay, pool ~181K tokens -> max-model-len 180,224.
+# Answers unchanged by construction (the target verifies every draft; target layers keep full attention).
+# Rollback target: candidate-q9h-128k-fast-mtp2-cpuvis-1k. Fallback if this fails: ...-1k-swa (A2 only, 128K).
+model: models/q9-h-mtp4
+served-model-name: qwen3.5-9b
+host: 127.0.0.1
+port: 8000
+
+max-model-len: 180224
+max-num-seqs: 3
+max-num-batched-tokens: 1024
+kv-cache-dtype: nvfp4                  # was fp8; 4-bit KV halves memory per token
+mamba-ssm-cache-dtype: bfloat16       # halves Gated DeltaNet state (KL unchanged: 0.0234 vs 0.0235)
+kv-cache-memory-bytes: 1879048192     # 1.75 GiB: A3, +0.15 GiB from the measured replay margin (see header)
+gpu-memory-utilization: 0.95
+performance-mode: interactivity
+
+limit-mm-per-prompt: '{"image": {"count": 2, "width": 1280, "height": 1280}, "video": 0}'
+mm-processor-kwargs: '{"size": {"longest_edge": 1638400, "shortest_edge": 65536}}'
+speculative-config: '{"method": "mtp", "num_speculative_tokens": 2}'
+
+enable-auto-tool-choice: true
+tool-call-parser: qwen3_coder
+reasoning-parser: qwen3
+max-logprobs: 5                       # small: prompt_logprobs over a 248K vocab can OOM the card

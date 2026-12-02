@@ -1,0 +1,26 @@
+# Secrets
+.env
+*.env.local
+*.pem
+*.key
+
+# Large / machine-local
+envs
+models/
+logs/
+rust/target/
+rust/bin/
+eval/reference/
+eval/results/
+bench/results/
+
+# Private user data (chats, uploads, DB backups)
+webui-data/
+backups/
+
+# Runtime / caches
+*.pid
+__pycache__/
+*.pyc
+.pytest_cache/
+*.egg-info/

@@ -1,0 +1,6 @@
+[Unit]
+Description=Restart LLM services that are running but not answering
+
+[Service]
+Type=oneshot
+ExecStart=%h/llm-inference/scripts/watchdog.sh

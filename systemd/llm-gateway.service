@@ -1,0 +1,36 @@
+[Unit]
+Description=Guardrail gateway: moderation, sanitizing, rate limits, OCR loader (127.0.0.1:8001)
+After=llm-vllm.service llm-gateway.socket llm-guard.service
+Wants=llm-vllm.service llm-guard.service
+Requires=llm-gateway.socket
+
+[Service]
+Type=exec
+ExecStart=%h/llm-inference/scripts/gateway-rs.sh
+Restart=always
+RestartSec=5
+# Restarts don't refuse connections: systemd holds the listening socket (llm-gateway.socket), so requests
+# queue during the few seconds the new process starts, and the old one finishes in-flight answers first.
+TimeoutStopSec=130
+# --- sandbox: the gateway parses untrusted files (PDFs, images, docx) ---
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+ReadWritePaths=%h/llm-inference/logs
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+MemoryDenyWriteExecute=no
+SystemCallArchitectures=native
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+UMask=0077
+MemoryMax=3G
+CPUQuota=450%
+
+[Install]
+WantedBy=default.target

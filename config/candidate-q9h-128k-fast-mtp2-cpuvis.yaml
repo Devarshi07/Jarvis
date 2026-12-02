@@ -1,0 +1,27 @@
+# CANDIDATE 2026-11-30: kernels (bagemv + drafthead) + MTP k=2 + vision encoder in host RAM (cpuvision v2).
+# candidate-q9h-128k-fast-mtp2 OOMed at 01:21 under 3 concurrent requests (k=2 + 1.43 GiB KV + 72 MiB draft
+# head left no headroom). cpuvision v2 frees ~390 MiB of vision weights; KV 1.60 GiB keeps ~80 MiB more
+# headroom than the k=2 bench that ran 3 users cleanly at 1.75 GiB without the draft head, and holds
+# ~147K tokens at k=2 (>= 131072). Rollback target: candidate-q9h-128k-fast.
+model: models/q9-h-mtp4
+served-model-name: qwen3.5-9b
+host: 127.0.0.1
+port: 8000
+
+max-model-len: 131072
+max-num-seqs: 3
+max-num-batched-tokens: 2048
+kv-cache-dtype: nvfp4                  # was fp8; 4-bit KV halves memory per token
+mamba-ssm-cache-dtype: bfloat16       # halves Gated DeltaNet state (KL unchanged: 0.0234 vs 0.0235)
+kv-cache-memory-bytes: 1717986918     # 1.60 GiB (vision weights in host RAM free ~390 MiB; see header)
+gpu-memory-utilization: 0.95
+performance-mode: interactivity
+
+limit-mm-per-prompt: '{"image": {"count": 2, "width": 1280, "height": 1280}, "video": 0}'
+mm-processor-kwargs: '{"size": {"longest_edge": 1638400, "shortest_edge": 65536}}'
+speculative-config: '{"method": "mtp", "num_speculative_tokens": 2}'
+
+enable-auto-tool-choice: true
+tool-call-parser: qwen3_coder
+reasoning-parser: qwen3
+max-logprobs: 5                       # small: prompt_logprobs over a 248K vocab can OOM the card

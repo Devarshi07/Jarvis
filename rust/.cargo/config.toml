@@ -1,0 +1,3 @@
+[build]
+# The host runs vLLM, the guard model and Open WebUI in 16 GB RAM; keep builds gentle.
+jobs = 2

@@ -1,0 +1,28 @@
+[Unit]
+Description=Document builds + file previews for the private LLM (127.0.0.1:8003)
+After=llm-webui.service
+
+[Service]
+Type=exec
+ExecStart=%h/llm-inference/scripts/docs-rs.sh
+Restart=always
+RestartSec=5
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+# TeX package cache, LibreOffice profile, preview cache; logs
+ReadWritePaths=%h/llm-envs/docs %h/llm-inference/logs
+# no ProtectKernelTunables: its read-only /proc/sys overmount stops bwrap mounting a fresh /proc for the sandbox
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+# no RestrictNamespaces: each build runs in its own bubblewrap sandbox (user + mount namespaces)
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+UMask=0077
+MemoryMax=2G
+TasksMax=256
+
+[Install]
+WantedBy=default.target

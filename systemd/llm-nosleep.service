@@ -1,0 +1,11 @@
+[Unit]
+Description=Keep the PC awake while the LLM service runs (blocks suspend/hibernate and idle sleep)
+
+[Service]
+Type=exec
+ExecStart=/usr/bin/systemd-inhibit --what=sleep:idle:handle-lid-switch --mode=block --who=llm-inference --why="Serving the private LLM 24/7" /usr/bin/sleep infinity
+Restart=always
+RestartSec=30
+
+[Install]
+WantedBy=default.target

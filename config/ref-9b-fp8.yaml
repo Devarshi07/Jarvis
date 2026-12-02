@@ -1,0 +1,16 @@
+# Quality-gate reference: RedHat Qwen3.5-9B FP8-dynamic (~lossless vs BF16), text only.
+# Too big for 8 GB, so part of the weights stream from pinned RAM (--cpu-offload-gb): slow,
+# used only for batched offline reference generation and teacher-forced scoring.
+model: models/qwen3.5-9b-fp8-reference
+served-model-name: q35-9b-fp8-ref
+host: 127.0.0.1
+port: 8000
+language-model-only: true
+cpu-offload-gb: 4.5
+enforce-eager: true
+max-model-len: 8192
+max-num-seqs: 8
+max-num-batched-tokens: 2048
+kv-cache-dtype: auto
+reasoning-parser: qwen3
+max-logprobs: 20

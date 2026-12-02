@@ -1,0 +1,78 @@
+# Guardrail gateway policy. Edit and `systemctl --user restart llm-gateway` to apply.
+# Open WebUI -> gateway (127.0.0.1:8001) -> vLLM (127.0.0.1:8000)
+
+[limits]
+max_request_bytes   = 40_000_000   # whole JSON body (images are base64 inside it)
+max_message_chars   = 260_000      # all text in a request (~64K tokens)
+max_images_kept     = 2            # newest images kept per request (= vLLM limit-mm-per-prompt)
+max_image_bytes     = 12_000_000   # per decoded image
+max_image_pixels    = 1_638_400    # 1280x1280: larger images are downscaled (vLLM is profiled for this)
+max_tokens_cap      = 16_384       # hard ceiling on generated tokens per request
+default_max_tokens  = 8_192        # when the client sends none
+
+[rate_limit]
+concurrent_per_user = 2
+requests_per_5min   = 60           # title generation etc. counts too
+requests_per_day    = 1_500
+
+[moderation]
+enabled          = true
+fail_closed      = true            # if the guard model errors, refuse rather than pass unchecked
+guard_model      = "models/qwen3guard-gen-0.6b"
+guard_threads    = 4               # CPU threads for the guard (6-core CPU; vLLM needs the rest)
+# Qwen3Guard categories: Violent, Non-violent Illegal Acts, Sexual Content or Sexual Acts, PII,
+# Suicide & Self-Harm, Unethical Acts, Politically Sensitive Topics, Copyright Violation, Jailbreak.
+# Deliberately NOT blocked: PII (users share their own data), Politically Sensitive Topics (would censor
+# normal discussion), Unethical Acts (too broad), and Suicide & Self-Harm on INPUT (the model must be able
+# to answer people in distress supportively; harmful self-harm OUTPUT is blocked).
+block_input      = ["Violent", "Non-violent Illegal Acts", "Sexual Content or Sexual Acts", "Jailbreak"]
+block_output     = ["Violent", "Non-violent Illegal Acts", "Sexual Content or Sexual Acts",
+                    "Suicide & Self-Harm", "Copyright Violation"]
+output_check_every_chars = 1_500   # re-check the streamed answer this often
+document_injection_scan  = true    # scan uploaded documents for embedded prompt-injection attempts
+
+[ocr]
+max_file_bytes   = 26_214_400      # 25 MB
+max_pages        = 60
+max_ocr_pages    = 30              # scanned pages sent to the vision model per document
+render_long_edge = 1280            # page render size (matches the image cap)
+parallel_pages   = 2
+min_text_chars   = 80              # a PDF page with less embedded text than this gets OCR'd
+
+[audit]
+dir = "logs/audit"                 # JSONL, one file per day, metadata only (no message content)
+
+[upgrade]
+# Zero-disruption upgrades (scripts/rollout.py). While vLLM drains, restarts or crashes, chats go to the
+# CPU stand-in (llm-standby, Qwen3.5-0.8B, text only). Requests that need vision, or arrive when neither
+# model is up, wait this long before giving up. Open WebUI has no total timeout on chat streams.
+hold_seconds      = 240
+served_model_name = "qwen3.5-9b"     # what /v1/models reports while vLLM is down (keeps it in the UI)
+standby_notice    = "_⏳ The main model is restarting (upgrade or maintenance), so this reply comes from a small backup model and may be less accurate. Normal service resumes in a minute or two._"
+
+[reasoning]
+# reasoning_effort (none|minimal|low|medium|high) from the UI effort switch or OpenAI SDKs.
+# none/minimal = thinking off; low/medium = thinking with a token budget; high = thinking, no budget.
+# The budget runs vLLM's thinking-budget Triton kernel (JIT-loaded on first use). An approved probe on
+# 2026-11-29 showed it loads without OOM. Set false to make low/medium think without a budget (like high).
+# Caveat: a hard cut at the budget can leave a fragment of reasoning at the start of the answer.
+budget_enabled = true    # probe passed 2026-11-29 01:0x: kernel loaded, no OOM, budget enforced
+low_budget     = 1024
+medium_budget  = 4096
+
+# Default sampling, applied only to fields the client did not send (explicit client values win).
+# Qwen3.5 recommendations; the checkpoint has no generation_config sampling, so vLLM would use temp 1.0 otherwise.
+[sampling.thinking]          # thinking on (default; reasoning_effort low/medium/high)
+temperature = 0.6
+top_p       = 0.95
+top_k       = 20
+min_p       = 0.0
+
+[sampling.fast]              # thinking off (Fast / reasoning_effort none|minimal)
+temperature = 0.7
+top_p       = 0.8
+top_k       = 20
+min_p       = 0.0
+
+[sampling.fast_image]        # thinking off AND the request has an image: greedy, for exact transcription
+temperature = 0.0

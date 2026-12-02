@@ -1,0 +1,24 @@
+[Unit]
+Description=vLLM: Qwen3.5-9B on the RTX 5060 Ti (127.0.0.1:8000)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=exec
+# Serves the active release in config/release.env (switched by scripts/rollout.py).
+# The CPU stand-in covers the ~90 s load at boot and on every restart (it exits once vLLM is serving).
+ExecStartPre=-/usr/bin/systemctl --user start --no-block llm-standby.service
+ExecStart=%h/llm-inference/scripts/serve.sh
+# Whenever the GPU model stops (upgrade, crash, manual stop), bring up the CPU stand-in so chats keep
+# working; it exits by itself once vLLM is healthy again.
+ExecStopPost=-/usr/bin/systemctl --user start --no-block llm-standby.service
+Restart=always
+RestartSec=20
+TimeoutStartSec=900
+TimeoutStopSec=60
+KillMode=mixed
+# vLLM's engine runs as a child process; give it the GPU to itself.
+Nice=-0
+
+[Install]
+WantedBy=default.target

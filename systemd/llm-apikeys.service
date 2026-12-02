@@ -1,0 +1,30 @@
+[Unit]
+Description=Named API keys for the private LLM (127.0.0.1:8002 -> gateway 8001)
+After=llm-gateway.service llm-webui.service
+Wants=llm-gateway.service
+
+[Service]
+Type=exec
+ExecStart=%h/llm-inference/scripts/apikeys-rs.sh
+Restart=always
+RestartSec=5
+TimeoutStopSec=130
+NoNewPrivileges=yes
+PrivateTmp=yes
+ProtectSystem=strict
+ProtectHome=read-only
+# its own key database + log; webui.db is only ever opened read-only
+ReadWritePaths=%h/llm-inference/webui-data %h/llm-inference/logs
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictNamespaces=yes
+RestrictRealtime=yes
+RestrictSUIDSGID=yes
+LockPersonality=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX
+UMask=0077
+MemoryMax=512M
+
+[Install]
+WantedBy=default.target

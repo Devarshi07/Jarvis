@@ -1,0 +1,6 @@
+[Unit]
+Description=Back up Open WebUI data (users, chats)
+
+[Service]
+Type=oneshot
+ExecStart=%h/llm-inference/scripts/backup.sh
