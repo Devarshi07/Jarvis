@@ -1,0 +1,11 @@
+[Unit]
+Description=Guardrail gateway for Inkling (Open WebUI -> 127.0.0.1:8021 -> Inkling 127.0.0.1:8020)
+After=llm-guard.service llm-inkling.service
+Wants=llm-guard.service
+
+[Service]
+Type=exec
+ExecStart="/home/jarvis/Desktop/LLM Inference (Copy 1)/scripts/gateway-inkling.sh"
+Restart=always
+RestartSec=5
+TimeoutStopSec=130

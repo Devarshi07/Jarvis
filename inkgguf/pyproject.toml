@@ -1,0 +1,11 @@
+[project]
+name = "vllm_inkgguf"
+version = "0.1.0"
+description = "Run llama.cpp GGUF-quantized Inkling-2-Mini inside vLLM (8 GB GPUs)"
+requires-python = ">=3.10"
+
+[project.entry-points."vllm.general_plugins"]
+inkgguf = "vllm_inkgguf:register"
+
+[tool.setuptools]
+packages = ["vllm_inkgguf"]

@@ -24,3 +24,9 @@ __pycache__/
 *.pyc
 .pytest_cache/
 *.egg-info/
+
+# Inkling (branch inkling): machine-local and runtime data
+llama.cpp/
+inkgguf/prof/
+gateway-inkling/logs/
+gateway-inkling/envs

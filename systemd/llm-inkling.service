@@ -1,0 +1,13 @@
+[Unit]
+Description=Inkling-2-Mini on vLLM (GGUF, Copy 1) on the RTX 5060 Ti (127.0.0.1:8020)
+# Shares the 8 GB GPU with production: stop llm-vllm first (systemctl --user stop llm-vllm).
+After=network-online.target
+
+[Service]
+Type=exec
+ExecStart="/home/jarvis/Desktop/LLM Inference (Copy 1)/scripts/serve-inkgguf.sh"
+Restart=on-failure
+RestartSec=20
+TimeoutStartSec=900
+TimeoutStopSec=60
+KillMode=mixed
